@@ -17,7 +17,7 @@ export function platformJsonError(message: string, status: number) {
 
 export function hasValidPlatformOrigin(request: NextRequest) {
   const configuredOrigin =
-    process.env.AUTHFORGE_DASHBOARD_ORIGIN ??
+    process.env.KNOCK_DASHBOARD_ORIGIN ??
     process.env.Knock_DASHBOARD_ORIGIN;
   const origin = request.headers.get("origin");
 

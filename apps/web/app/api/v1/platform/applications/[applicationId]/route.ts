@@ -55,7 +55,7 @@ function jsonError(message: string, status: number) {
 
 function hasValidOrigin(request: NextRequest): boolean {
   const configuredOrigin =
-    process.env.AUTHFORGE_DASHBOARD_ORIGIN ??
+    process.env.KNOCK_DASHBOARD_ORIGIN ??
     process.env.Knock_DASHBOARD_ORIGIN;
   const origin = request.headers.get("origin");
 

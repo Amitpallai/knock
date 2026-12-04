@@ -15,7 +15,7 @@ function jsonResponse(body: Record<string, unknown>, status: number) {
 
 function isAuthorizedOrigin(request: NextRequest): boolean {
   const configuredOrigin =
-    process.env.AUTHFORGE_DASHBOARD_ORIGIN ??
+    process.env.KNOCK_DASHBOARD_ORIGIN ??
     process.env.Knock_DASHBOARD_ORIGIN;
   const suppliedOrigin = request.headers.get("origin");
 

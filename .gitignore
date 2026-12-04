@@ -51,8 +51,8 @@ yarn-error.log*
 *.encoding-repair.bak
 # Generated files and local reports
 *.tsbuildinfo
-/authforge-page-inventory.csv
-/authforge-page-inventory.txt
+/knock-page-inventory.csv
+/knock-page-inventory.txt
 /prisma-error.txt
 # Local AI editor/agent state
 .agents/

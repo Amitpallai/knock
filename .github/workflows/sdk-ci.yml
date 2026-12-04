@@ -13,16 +13,29 @@ jobs:
       fail-fast: false
       matrix:
         node: [20.19, 22, 24]
+
     steps:
       - uses: actions/checkout@v4
+
+      # The monorepo requires Node 24 and pnpm 11.
+      - name: Setup build Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
       - uses: pnpm/action-setup@v4
         with:
           version: 11.25.0
-      - uses: actions/setup-node@v4
+
+      - name: Setup build cache
+        uses: actions/setup-node@v4
         with:
-          node-version: ${{ matrix.node }}
+          node-version: 24
           cache: pnpm
-      - run: pnpm install --frozen-lockfile
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
       - name: Build SDK packages
         run: >-
           pnpm -r
@@ -32,6 +45,7 @@ jobs:
           --filter @knock/react
           --filter @knock/cli
           --if-present build
+
       - name: Type-check SDK packages
         run: >-
           pnpm -r
@@ -41,8 +55,32 @@ jobs:
           --filter @knock/react
           --filter @knock/cli
           --if-present check-types
+
+      # Run the test runners directly so pnpm itself does not need
+      # to execute under Node 20 or Node 22.
+      - name: Setup compatibility Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+
       - name: Run SDK integration tests
-        run: pnpm test:sdk
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          for package in sessions node nextjs react; do
+            echo "Testing @knock/$package on Node $(node --version)"
+            (
+              cd "packages/$package"
+              node ../../node_modules/vitest/vitest.mjs run
+            )
+          done
+
+          echo "Testing @knock/cli on Node $(node --version)"
+          (
+            cd packages/cli
+            node --test
+          )
 
   react-peer-compatibility:
     name: React ${{ matrix.react }} peer compatibility
@@ -51,17 +89,26 @@ jobs:
       fail-fast: false
       matrix:
         react: [18.3.1, 19.2.8]
+
     steps:
       - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
       - uses: pnpm/action-setup@v4
         with:
           version: 11.25.0
+
       - uses: actions/setup-node@v4
         with:
           node-version: 24
           cache: pnpm
+
       - run: pnpm install --frozen-lockfile
       - run: pnpm --filter @knock/react build
+
       - name: Install published package against selected React peer
         run: |
           mkdir -p "$RUNNER_TEMP/react-peer"
@@ -70,6 +117,7 @@ jobs:
             "react@${{ matrix.react }}" \
             "react-dom@${{ matrix.react }}" \
             "$RUNNER_TEMP"/knock-react-*.tgz
+
       - name: Render SDK components with selected React peer
         run: node "$GITHUB_WORKSPACE/packages/react/tests/peer-compatibility.mjs"
         working-directory: ${{ runner.temp }}/react-peer

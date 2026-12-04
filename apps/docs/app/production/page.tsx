@@ -67,7 +67,7 @@ const variables = [
     "Optional build-time source-map upload configuration; keep the auth token secret.",
   ],
   [
-    "AUTHFORGE_DASHBOARD_ORIGIN",
+    "KNOCK_DASHBOARD_ORIGIN",
     "Expected dashboard origin for platform mutation protections.",
   ],
   [
