@@ -8,7 +8,7 @@ afterEach(() => {
 describe("isEmailVerificationRequired", () => {
   it("does not require verification for an already verified account", () => {
     vi.stubEnv("NODE_ENV", "production");
-    vi.stubEnv("Knock_DEV_SKIP_EMAIL_VERIFICATION", "false");
+    vi.stubEnv("KNOCK_DEV_SKIP_EMAIL_VERIFICATION", "false");
 
     expect(
       isEmailVerificationRequired(
@@ -20,9 +20,9 @@ describe("isEmailVerificationRequired", () => {
 
   it("allows the explicitly configured account in local development", () => {
     vi.stubEnv("NODE_ENV", "development");
-    vi.stubEnv("Knock_DEV_SKIP_EMAIL_VERIFICATION", "true");
+    vi.stubEnv("KNOCK_DEV_SKIP_EMAIL_VERIFICATION", "true");
     vi.stubEnv(
-      "Knock_DEV_SKIP_EMAIL_VERIFICATION_EMAIL",
+      "KNOCK_DEV_SKIP_EMAIL_VERIFICATION_EMAIL",
       "amitkumarpallai907@gmail.com",
     );
 
@@ -36,9 +36,9 @@ describe("isEmailVerificationRequired", () => {
 
   it("still requires verification for a different account", () => {
     vi.stubEnv("NODE_ENV", "development");
-    vi.stubEnv("Knock_DEV_SKIP_EMAIL_VERIFICATION", "true");
+    vi.stubEnv("KNOCK_DEV_SKIP_EMAIL_VERIFICATION", "true");
     vi.stubEnv(
-      "Knock_DEV_SKIP_EMAIL_VERIFICATION_EMAIL",
+      "KNOCK_DEV_SKIP_EMAIL_VERIFICATION_EMAIL",
       "amitkumarpallai907@gmail.com",
     );
 
@@ -49,9 +49,9 @@ describe("isEmailVerificationRequired", () => {
 
   it("does not bypass verification outside development", () => {
     vi.stubEnv("NODE_ENV", "production");
-    vi.stubEnv("Knock_DEV_SKIP_EMAIL_VERIFICATION", "true");
+    vi.stubEnv("KNOCK_DEV_SKIP_EMAIL_VERIFICATION", "true");
     vi.stubEnv(
-      "Knock_DEV_SKIP_EMAIL_VERIFICATION_EMAIL",
+      "KNOCK_DEV_SKIP_EMAIL_VERIFICATION_EMAIL",
       "amitkumarpallai907@gmail.com",
     );
 
@@ -65,8 +65,8 @@ describe("isEmailVerificationRequired", () => {
 
   it("does not bypass verification without an explicit email allowlist", () => {
     vi.stubEnv("NODE_ENV", "development");
-    vi.stubEnv("Knock_DEV_SKIP_EMAIL_VERIFICATION", "true");
-    vi.stubEnv("Knock_DEV_SKIP_EMAIL_VERIFICATION_EMAIL", "");
+    vi.stubEnv("KNOCK_DEV_SKIP_EMAIL_VERIFICATION", "true");
+    vi.stubEnv("KNOCK_DEV_SKIP_EMAIL_VERIFICATION_EMAIL", "");
 
     expect(
       isEmailVerificationRequired("amitkumarpallai907@gmail.com", null),

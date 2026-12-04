@@ -8,13 +8,13 @@ import {
   verifyTotp,
 } from "../../src/mfa/totp";
 
-const originalKey = process.env.Knock_MFA_ENCRYPTION_KEY;
+const originalKey = process.env.KNOCK_MFA_ENCRYPTION_KEY;
 
 afterEach(() => {
   if (originalKey === undefined) {
-    delete process.env.Knock_MFA_ENCRYPTION_KEY;
+    delete process.env.KNOCK_MFA_ENCRYPTION_KEY;
   } else {
-    process.env.Knock_MFA_ENCRYPTION_KEY = originalKey;
+    process.env.KNOCK_MFA_ENCRYPTION_KEY = originalKey;
   }
 });
 
@@ -77,7 +77,7 @@ describe("TOTP (RFC 6238)", () => {
 
 describe("MFA secret encryption", () => {
   it("encrypts and decrypts a secret using AES-256-GCM", () => {
-    process.env.Knock_MFA_ENCRYPTION_KEY =
+    process.env.KNOCK_MFA_ENCRYPTION_KEY =
       Buffer.alloc(32, 7).toString("base64");
 
     const secret = generateTotpSecret();
@@ -89,7 +89,7 @@ describe("MFA secret encryption", () => {
   });
 
   it("uses a fresh IV for each encryption", () => {
-    process.env.Knock_MFA_ENCRYPTION_KEY =
+    process.env.KNOCK_MFA_ENCRYPTION_KEY =
       Buffer.alloc(32, 7).toString("base64");
 
     const first = encryptTotpSecret("test-secret");
@@ -101,7 +101,7 @@ describe("MFA secret encryption", () => {
   });
 
   it("rejects a missing encryption key", () => {
-    delete process.env.Knock_MFA_ENCRYPTION_KEY;
+    delete process.env.KNOCK_MFA_ENCRYPTION_KEY;
 
     expect(() => encryptTotpSecret("test-secret")).toThrow(
       "MFA encryption is not configured.",
@@ -109,7 +109,7 @@ describe("MFA secret encryption", () => {
   });
 
   it("rejects an invalid encryption key", () => {
-    process.env.Knock_MFA_ENCRYPTION_KEY = "invalid";
+    process.env.KNOCK_MFA_ENCRYPTION_KEY = "invalid";
 
     expect(() => encryptTotpSecret("test-secret")).toThrow(
       "MFA encryption configuration is invalid.",
@@ -117,7 +117,7 @@ describe("MFA secret encryption", () => {
   });
 
   it("rejects modified ciphertext", () => {
-    process.env.Knock_MFA_ENCRYPTION_KEY =
+    process.env.KNOCK_MFA_ENCRYPTION_KEY =
       Buffer.alloc(32, 7).toString("base64");
 
     const encrypted = encryptTotpSecret("test-secret");

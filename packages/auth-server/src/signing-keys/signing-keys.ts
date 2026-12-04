@@ -97,10 +97,10 @@ function requireManagementRole(environment: EnvironmentAccess) {
 }
 
 function getEncryptionKey() {
-  const encoded = process.env.Knock_SIGNING_KEY_ENCRYPTION_KEY;
+  const encoded = process.env.KNOCK_SIGNING_KEY_ENCRYPTION_KEY;
   if (!encoded) {
     throw new SigningKeyError(
-      "Signing-key encryption is not configured. Set Knock_SIGNING_KEY_ENCRYPTION_KEY.",
+      "Signing-key encryption is not configured. Set KNOCK_SIGNING_KEY_ENCRYPTION_KEY.",
       "CONFIGURATION",
     );
   }
@@ -117,7 +117,7 @@ function getEncryptionKey() {
 
   if (key.length !== 32 || key.toString("base64") !== encoded) {
     throw new SigningKeyError(
-      "Knock_SIGNING_KEY_ENCRYPTION_KEY must be a base64-encoded 32-byte key.",
+      "KNOCK_SIGNING_KEY_ENCRYPTION_KEY must be a base64-encoded 32-byte key.",
       "CONFIGURATION",
     );
   }

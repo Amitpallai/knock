@@ -23,11 +23,11 @@ const variables = [
     "Base64-encoded 32-byte SSO encryption key.",
   ],
   [
-    "Knock_SIGNING_KEY_ENCRYPTION_KEY",
+    "KNOCK_SIGNING_KEY_ENCRYPTION_KEY",
     "Base64-encoded 32-byte signing-key encryption key.",
   ],
   [
-    "Knock_MFA_ENCRYPTION_KEY",
+    "KNOCK_MFA_ENCRYPTION_KEY",
     "Base64-encoded 32-byte MFA encryption key.",
   ],
   [
@@ -83,11 +83,11 @@ const variables = [
     "Base64-encoded 32-byte webhook secret encryption key.",
   ],
   [
-    "Knock_DEV_SKIP_EMAIL_VERIFICATION",
+    "KNOCK_DEV_SKIP_EMAIL_VERIFICATION",
     "Local development-only email verification bypass; never enable in production.",
   ],
   [
-    "Knock_DEV_SKIP_EMAIL_VERIFICATION_EMAIL",
+    "KNOCK_DEV_SKIP_EMAIL_VERIFICATION_EMAIL",
     "The one local-development account allowed by the verification bypass.",
   ],
 ];

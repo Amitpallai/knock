@@ -53,7 +53,7 @@ const metadata = {
 describe("signing key management", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    process.env.Knock_SIGNING_KEY_ENCRYPTION_KEY =
+    process.env.KNOCK_SIGNING_KEY_ENCRYPTION_KEY =
       Buffer.alloc(32, 7).toString("base64");
     mocks.environmentFindFirst.mockResolvedValue(environment);
     mocks.signingKeyCreate.mockResolvedValue(metadata);
@@ -110,7 +110,7 @@ describe("signing key management", () => {
   });
 
   it("requires a configured 32-byte encryption key", async () => {
-    delete process.env.Knock_SIGNING_KEY_ENCRYPTION_KEY;
+    delete process.env.KNOCK_SIGNING_KEY_ENCRYPTION_KEY;
     await expect(
       createSigningKey({ userId: "user_123", environmentId: "env_123" }),
     ).rejects.toMatchObject({ code: "CONFIGURATION" });

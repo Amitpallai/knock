@@ -97,7 +97,7 @@ describe("access token issuance and verification", () => {
   beforeEach(() => {
     vi.clearAllMocks();
 
-    process.env.Knock_SIGNING_KEY_ENCRYPTION_KEY =
+    process.env.KNOCK_SIGNING_KEY_ENCRYPTION_KEY =
       encryptionKey.toString("base64");
 
     signingKey.active = true;

@@ -8,13 +8,13 @@
 
   if (
     process.env.NODE_ENV !== "development" ||
-    process.env.Knock_DEV_SKIP_EMAIL_VERIFICATION !== "true"
+    process.env.KNOCK_DEV_SKIP_EMAIL_VERIFICATION !== "true"
   ) {
     return true;
   }
 
   const allowedEmail =
-    process.env.Knock_DEV_SKIP_EMAIL_VERIFICATION_EMAIL
+    process.env.KNOCK_DEV_SKIP_EMAIL_VERIFICATION_EMAIL
       ?.trim()
       .toLowerCase();
 

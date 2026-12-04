@@ -107,7 +107,7 @@ function decodeBase64url(value: string): Buffer {
 }
 
 function getEncryptionKey(): Buffer {
-  const encoded = process.env.Knock_SIGNING_KEY_ENCRYPTION_KEY;
+  const encoded = process.env.KNOCK_SIGNING_KEY_ENCRYPTION_KEY;
 
   if (!encoded) {
     throw new AccessTokenError(

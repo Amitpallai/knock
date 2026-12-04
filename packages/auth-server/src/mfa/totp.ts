@@ -62,7 +62,7 @@ function decodeBase32(input: string): Buffer {
 }
 
 function getEncryptionKey(): Buffer {
-  const encoded = process.env.Knock_MFA_ENCRYPTION_KEY;
+  const encoded = process.env.KNOCK_MFA_ENCRYPTION_KEY;
 
   if (!encoded) {
     throw new Error("MFA encryption is not configured.");
