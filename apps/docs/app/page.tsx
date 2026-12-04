@@ -1,102 +1,123 @@
-import Image, { type ImageProps } from "next/image";
-import { Button } from "@repo/ui/button";
+import Link from "next/link";
 import styles from "./page.module.css";
 
-type Props = Omit<ImageProps, "src"> & {
-  srcLight: string;
-  srcDark: string;
-};
-
-const ThemeImage = (props: Props) => {
-  const { srcLight, srcDark, ...rest } = props;
-
-  return (
-    <>
-      <Image {...rest} src={srcLight} className="imgLight" />
-      <Image {...rest} src={srcDark} className="imgDark" />
-    </>
-  );
-};
+const guides = [
+  {
+    href: "/quick-start",
+    title: "Quick start",
+    description:
+      "Create an environment, install the React SDK, and add hosted sign-in to your application.",
+  },
+  {
+    href: "/reference",
+    title: "SDK and API reference",
+    description:
+      "Explore React and Next.js integration, OAuth flows, organization APIs, SCIM, and webhooks.",
+  },
+  {
+    href: "/api-reference",
+    title: "HTTP API reference",
+    description:
+      "Browse every public HTTP route and supported method from the current API implementation.",
+  },
+  {
+    href: "/production",
+    title: "Production readiness",
+    description:
+      "Review deployment configuration, secret handling, operational checks, and recovery planning.",
+  },
+  {
+    href: "/sdks",
+    title: "SDK guides",
+    description:
+      "Integrate React, Next.js, and Node.js; review Python and Go token-validation recipes.",
+  },
+  {
+    href: "/oauth",
+    title: "OAuth integration",
+    description:
+      "Configure Authorization Code with PKCE, callback URLs, and least-privilege scopes.",
+  },
+  {
+    href: "/enterprise",
+    title: "SSO and provisioning",
+    description:
+      "Configure OIDC, SAML, verified domains, and SCIM provisioning safely.",
+  },
+  {
+    href: "/webhooks",
+    title: "Webhook operations",
+    description:
+      "Verify signatures, handle retries, and operate delivery dead letters.",
+  },
+  {
+    href: "/migrations",
+    title: "Migration guide",
+    description:
+      "Plan a safe user, organization, and application migration from another provider.",
+  },
+  {
+    href: "/troubleshooting",
+    title: "Troubleshooting",
+    description:
+      "Resolve common OAuth, cookie, SSO, SCIM, and webhook failures.",
+  },
+  {
+    href: "/playground",
+    title: "API playground",
+    description:
+      "Inspect your public environment JWKS endpoint with a browser-based request.",
+  },
+];
 
 export default function Home() {
   return (
-    <div className={styles.page}>
-      <main className={styles.main}>
-        <ThemeImage
-          className={styles.logo}
-          srcLight="turborepo-dark.svg"
-          srcDark="turborepo-light.svg"
-          alt="Turborepo logo"
-          width={180}
-          height={38}
-          priority
-        />
-        <ol>
-          <li>
-            Get started by editing <code>apps/docs/app/page.tsx</code>
-          </li>
-          <li>Save and see your changes instantly.</li>
-        </ol>
+    <main className={styles.page}>
+      <header className={styles.header}>
+        <Link className={styles.brand} href="/">
+          Knock
+        </Link>
+        <nav aria-label="Documentation">
+          <Link href="/quick-start">Quick start</Link>
+          <Link href="/reference">Reference</Link>
+          <Link href="/api-reference">API routes</Link>
+          <Link href="/production">Production</Link>
+          <Link href="/playground">API playground</Link>
+        </nav>
+      </header>
 
-        <div className={styles.ctas}>
-          <a
-            className={styles.primary}
-            href="https://vercel.com/new/clone?demo-description=Learn+to+implement+a+monorepo+with+a+two+Next.js+sites+that+has+installed+three+local+packages.&demo-image=%2F%2Fimages.ctfassets.net%2Fe5382hct74si%2F4K8ZISWAzJ8X1504ca0zmC%2F0b21a1c6246add355e55816278ef54bc%2FBasic.png&demo-title=Monorepo+with+Turborepo&demo-url=https%3A%2F%2Fexamples-basic-web.vercel.sh%2F&from=templates&project-name=Monorepo+with+Turborepo&repository-name=monorepo-turborepo&repository-url=https%3A%2F%2Fgithub.com%2Fvercel%2Fturborepo%2Ftree%2Fmain%2Fexamples%2Fbasic&root-directory=apps%2Fdocs&skippable-integrations=1&teamSlug=vercel&utm_source=create-turbo"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className={styles.logo}
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={20}
-              height={20}
-            />
-            Deploy now
-          </a>
-          <a
-            href="https://turborepo.dev/docs?utm_source"
-            target="_blank"
-            rel="noopener noreferrer"
-            className={styles.secondary}
-          >
-            Read our docs
-          </a>
+      <section className={styles.hero}>
+        <p className={styles.eyebrow}>Developer documentation</p>
+        <h1>Identity infrastructure for your product.</h1>
+        <p className={styles.lede}>
+          Integrate Knock authentication, manage organizations, and operate
+          your identity platform with clear APIs and developer tools.
+        </p>
+        <Link className={styles.primary} href="/quick-start">
+          Start integrating <span aria-hidden="true">→</span>
+        </Link>
+      </section>
+
+      <section className={styles.section} aria-labelledby="guides-heading">
+        <div className={styles.sectionHeading}>
+          <p className={styles.eyebrow}>Explore</p>
+          <h2 id="guides-heading">Guides and references</h2>
         </div>
-        <Button appName="docs" className={styles.secondary}>
-          Open alert
-        </Button>
-      </main>
+        <div className={styles.grid}>
+          {guides.map((guide) => (
+            <Link className={styles.card} href={guide.href} key={guide.href}>
+              <h3>{guide.title}</h3>
+              <p>{guide.description}</p>
+              <span aria-hidden="true">Read guide ↗</span>
+            </Link>
+          ))}
+        </div>
+      </section>
+
       <footer className={styles.footer}>
-        <a
-          href="https://vercel.com/templates?search=turborepo&utm_source=create-next-app&utm_medium=appdir-template&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/window.svg"
-            alt="Window icon"
-            width={16}
-            height={16}
-          />
-          Examples
-        </a>
-        <a
-          href="https://turborepo.dev?utm_source=create-turbo"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/globe.svg"
-            alt="Globe icon"
-            width={16}
-            height={16}
-          />
-          Go to turborepo.dev →
-        </a>
+        <span>Knock</span>
+        <span>Build secure sign-in experiences with confidence.</span>
       </footer>
-    </div>
+    </main>
   );
 }

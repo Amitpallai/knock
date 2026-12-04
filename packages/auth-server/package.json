@@ -1,0 +1,26 @@
+{
+    "name": "@knock/auth-server",
+    "version": "1.0.0",
+    "private": true,
+    "type": "module",
+    "exports": {
+        ".": "./src/index.ts"
+    },
+    "scripts": {
+        "check-types": "tsc --noEmit",
+        "test": "vitest run --config vitest.config.ts",
+        "webhooks:worker": "tsx scripts/webhook-worker.ts",
+        "billing:webhooks:worker": "tsx scripts/razorpay-billing-webhook-worker.ts"
+    },
+    "dependencies": {
+        "@knock/auth-core": "workspace:*",
+        "@simplewebauthn/server": "^14.1.0",
+        "database": "workspace:*",
+        "ioredis": "^6.0.0",
+        "razorpay": "2.9.8"
+    },
+    "devDependencies": {
+        "@types/node": "^24.19.2",
+        "typescript": "7.0.2"
+    }
+}

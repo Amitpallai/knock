@@ -1,0 +1,1141 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum WorkspaceRole {
+  OWNER
+  ADMIN
+  DEVELOPER
+  BILLING
+  VIEWER
+}
+
+enum WorkspaceInvitationStatus {
+  PENDING
+  ACCEPTED
+  CANCELED
+}
+
+enum EnvironmentType {
+  DEVELOPMENT
+  STAGING
+  PRODUCTION
+}
+
+enum VerificationPurpose {
+  EMAIL_VERIFICATION
+  PASSWORD_RESET
+  MAGIC_LINK
+  EMAIL_OTP
+  INVITATION
+}
+
+enum OrganizationRole {
+  OWNER
+  ADMIN
+  MEMBER
+}
+
+enum OrganizationDomainInvitationPolicy {
+  ANY_EMAIL
+  VERIFIED_DOMAINS_ONLY
+}
+
+enum OrganizationInvitationStatus {
+  PENDING
+  ACCEPTED
+  CANCELED
+}
+
+enum OrganizationSsoProtocol {
+  OIDC
+  SAML
+}
+
+enum WebhookEventStatus {
+  PENDING
+  PROCESSING
+  DELIVERED
+  FAILED
+}
+
+model PlatformUser {
+  id              String    @id @default(cuid())
+  email           String    @unique
+  normalizedEmail String    @unique
+  name            String?
+  imageUrl        String?
+  emailVerifiedAt DateTime? @db.Timestamptz(6)
+  createdAt       DateTime  @default(now()) @db.Timestamptz(6)
+  updatedAt       DateTime  @updatedAt @db.Timestamptz(6)
+
+  sessions                 PlatformSession[]
+  memberships              WorkspaceMember[]
+  passwordCredential       PlatformPasswordCredential?
+  setupRecord              PlatformSetup?
+  sentWorkspaceInvitations WorkspaceInvitation[]       @relation("WorkspaceInvitationInviter")
+  verificationTokens       PlatformVerificationToken[]
+
+  @@index([createdAt])
+}
+
+model PlatformSession {
+  id        String    @id @default(cuid())
+  userId    String
+  tokenHash String    @unique
+  expiresAt DateTime  @db.Timestamptz(6)
+  revokedAt DateTime? @db.Timestamptz(6)
+  ipAddress String?
+  userAgent String?
+  createdAt DateTime  @default(now()) @db.Timestamptz(6)
+
+  user PlatformUser @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, expiresAt])
+}
+
+model PlatformPasswordCredential {
+  id           String   @id @default(cuid())
+  userId       String   @unique
+  passwordHash String
+  changedAt    DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt    DateTime @updatedAt @db.Timestamptz(6)
+
+  user PlatformUser @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model PlatformSetup {
+  id            String   @id
+  ownerUserId   String   @unique
+  initializedAt DateTime @default(now()) @db.Timestamptz(6)
+
+  owner PlatformUser @relation(fields: [ownerUserId], references: [id], onDelete: Restrict)
+}
+
+model Workspace {
+  id                     String    @id @default(cuid())
+  name                   String
+  slug                   String    @unique
+  deletionScheduledAt    DateTime? @db.Timestamptz(6)
+  deletionScheduledById  String?
+  createdAt              DateTime  @default(now()) @db.Timestamptz(6)
+  updatedAt              DateTime  @updatedAt @db.Timestamptz(6)
+
+  members        WorkspaceMember[]
+  applications   Application[]
+  invitations    WorkspaceInvitation[]
+  billingProfile BillingProfile?
+  subscriptions  BillingSubscription[]
+  payments       BillingPayment[]
+  refunds        BillingRefund[]
+  invoices       BillingInvoice[]
+  usageRecords   BillingUsage[]
+}
+
+model WorkspaceMember {
+  id          String        @id @default(cuid())
+  workspaceId String
+  userId      String
+  role        WorkspaceRole @default(DEVELOPER)
+  createdAt   DateTime      @default(now()) @db.Timestamptz(6)
+
+  workspace Workspace    @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  user      PlatformUser @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([workspaceId, userId])
+  @@index([userId])
+}
+
+model WorkspaceInvitation {
+  id              String                    @id @default(cuid())
+  workspaceId     String
+  email           String
+  normalizedEmail String
+  role            WorkspaceRole             @default(DEVELOPER)
+  tokenHash       String                    @unique
+  status          WorkspaceInvitationStatus @default(PENDING)
+  expiresAt       DateTime                  @db.Timestamptz(6)
+  acceptedAt      DateTime?                 @db.Timestamptz(6)
+  canceledAt      DateTime?                 @db.Timestamptz(6)
+  invitedByUserId String
+  createdAt       DateTime                  @default(now()) @db.Timestamptz(6)
+
+  workspace Workspace    @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  invitedBy PlatformUser @relation("WorkspaceInvitationInviter", fields: [invitedByUserId], references: [id], onDelete: Cascade)
+
+  @@index([workspaceId, status, expiresAt])
+  @@index([normalizedEmail, status])
+  @@index([invitedByUserId])
+}
+
+model Application {
+  id          String   @id @default(cuid())
+  workspaceId String
+  name                String
+  slug                String
+  applicationType     String   @default("CONSUMER")
+  signInMethods       Json     @default("[\"password\", \"email_otp\", \"magic_link\", \"google\", \"github\"]")
+  organizationsEnabled Boolean @default(false)
+  framework           String   @default("OTHER")
+  createdAt           DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt   DateTime @updatedAt @db.Timestamptz(6)
+
+  workspace    Workspace     @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  environments Environment[]
+
+  @@unique([workspaceId, slug])
+  @@index([workspaceId])
+}
+
+model Environment {
+  id            String          @id @default(cuid())
+  applicationId String
+  name          String
+  type          EnvironmentType
+  analyticsRetentionDays Int    @default(90)
+  passwordBreachProtectionEnabled Boolean @default(false)
+  bruteForceProtectionEnabled Boolean @default(true)
+  suspiciousLoginProtectionEnabled Boolean @default(true)
+  loginNotificationsEnabled Boolean @default(false)
+  trustedDevicesEnabled Boolean @default(false)
+  impossibleTravelEnabled Boolean @default(false)
+  ipReputationProtectionEnabled Boolean @default(false)
+  botProtectionEnabled Boolean @default(false)
+  adaptiveMfaEnabled Boolean @default(false)
+  adaptiveMfaRiskThreshold Int @default(70)
+  requireHardwareSecurityKey Boolean @default(false)
+  webauthnResidentKeyPolicy String @default("required")
+  webauthnUserVerificationPolicy String @default("required")
+  createdAt     DateTime        @default(now()) @db.Timestamptz(6)
+
+  application        Application             @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  domains            Domain[]
+  apiKeys            ApiKey[]
+  serviceAccounts    ServiceAccount[]
+  users              AuthUser[]
+  sessions           AuthSession[]
+  verifications      VerificationToken[]
+  organizations      Organization[]
+  signingKeys        SigningKey[]
+  webhooks           WebhookEndpoint[]
+  auditLogs          AuditLog[]
+  impersonations    AdminImpersonation[]
+  redirectUris       OAuthRedirectUri[]
+  authorizationCodes AuthAuthorizationCode[]
+  analyticsEvents    AuthAnalyticsEvent[]
+  loginEvents        AuthLoginEvent[]
+  trustedDevices     AuthTrustedDevice[]
+  blockedIps         AuthBlockedIp[]
+
+  @@unique([applicationId, name])
+  @@index([applicationId, type])
+}
+
+model AuthAnalyticsEvent {
+  id            String   @id @default(cuid())
+  environmentId String
+  eventType     String   @db.VarChar(50)
+  outcome       String   @db.VarChar(20)
+  source        String   @db.VarChar(50)
+  userId        String?
+  durationMs    Int?
+  createdAt     DateTime @default(now()) @db.Timestamptz(6)
+
+  environment Environment @relation(fields: [environmentId], references: [id], onDelete: Cascade)
+
+  @@index([environmentId, eventType, outcome, createdAt], map: "AuthAnalyticsEvent_env_event_outcome_createdAt_idx")
+  @@index([environmentId, userId, createdAt], map: "AuthAnalyticsEvent_env_user_createdAt_idx")
+}
+
+model Domain {
+  id                      String    @id @default(cuid())
+  environmentId           String
+  hostname                String
+  isVerified              Boolean   @default(false)
+  verifiedAt              DateTime? @db.Timestamptz(6)
+  verificationTokenHash   String?
+  verificationExpiresAt   DateTime? @db.Timestamptz(6)
+  verificationRequestedAt DateTime? @db.Timestamptz(6)
+  createdAt               DateTime  @default(now()) @db.Timestamptz(6)
+
+  environment Environment @relation(fields: [environmentId], references: [id], onDelete: Cascade)
+
+  @@unique([environmentId, hostname])
+  @@index([hostname])
+}
+
+model ApiKey {
+  id            String    @id @default(cuid())
+  environmentId String
+  name          String
+  prefix        String
+  keyHash       String    @unique
+  lastUsedAt    DateTime? @db.Timestamptz(6)
+  expiresAt     DateTime? @db.Timestamptz(6)
+  revokedAt     DateTime? @db.Timestamptz(6)
+  createdAt     DateTime  @default(now()) @db.Timestamptz(6)
+
+  environment Environment @relation(fields: [environmentId], references: [id], onDelete: Cascade)
+
+  @@index([environmentId])
+}
+
+model ServiceAccount {
+  id            String    @id @default(cuid())
+  environmentId String
+  name          String
+  clientId      String    @unique
+  secretHash    String    @unique
+  secretPrefix  String
+  scopes        String[]  @default([])
+  expiresAt     DateTime? @db.Timestamptz(6)
+  lastUsedAt    DateTime? @db.Timestamptz(6)
+  revokedAt     DateTime? @db.Timestamptz(6)
+  createdAt     DateTime  @default(now()) @db.Timestamptz(6)
+  updatedAt     DateTime  @updatedAt @db.Timestamptz(6)
+
+  environment Environment @relation(fields: [environmentId], references: [id], onDelete: Cascade)
+
+  @@index([environmentId, createdAt])
+  @@index([environmentId, revokedAt])
+}
+
+model AuthUser {
+  id              String    @id @default(cuid())
+  environmentId   String
+  email           String?
+  normalizedEmail String?
+  username        String?
+  firstName       String?
+  lastName        String?
+  imageUrl        String?
+  emailVerifiedAt           DateTime? @db.Timestamptz(6)
+  disabledAt                DateTime? @db.Timestamptz(6)
+  deletedAt                 DateTime? @db.Timestamptz(6)
+  disabledBeforeDeletionAt  DateTime? @db.Timestamptz(6)
+  metadata                  Json?
+  createdAt                 DateTime  @default(now()) @db.Timestamptz(6)
+  updatedAt                 DateTime  @updatedAt @db.Timestamptz(6)
+
+  environment                   Environment              @relation(fields: [environmentId], references: [id], onDelete: Cascade)
+  mfaCredential                 AuthMfaCredential?
+  mfaRecoveryCodes              AuthMfaRecoveryCode[]
+  mfaChallenges                 AuthMfaChallenge[]
+  identities                    AuthIdentity[]
+  password                      PasswordCredential?
+  sessions                      AuthSession[]
+  verifications                 VerificationToken[]
+  passkeys                      AuthPasskey[]
+  organizationMemberships       OrganizationMember[]
+  organizationInvitationsSent   OrganizationInvitation[]
+  organizationScimUsers         OrganizationScimUser[]
+  organizationScimTokensCreated OrganizationScimToken[]
+  auditLogs                     AuditLog[]               @relation("AuditActor")
+  authorizationCodes            AuthAuthorizationCode[]
+  loginEvents                   AuthLoginEvent[]
+  trustedDevices                AuthTrustedDevice[]
+
+  @@unique([environmentId, normalizedEmail])
+  @@unique([environmentId, username])
+  @@unique([id, environmentId])
+  @@index([environmentId, createdAt])
+  @@index([environmentId, deletedAt])
+}
+
+model AuthIdentity {
+  id             String   @id @default(cuid())
+  environmentId  String
+  userId         String
+  provider       String
+  providerUserId String
+  providerEmail  String?
+  createdAt      DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt      DateTime @updatedAt @db.Timestamptz(6)
+
+  user AuthUser @relation(fields: [userId, environmentId], references: [id, environmentId], onDelete: Cascade)
+
+  @@unique([environmentId, provider, providerUserId])
+  @@index([userId, environmentId])
+}
+
+model PasswordCredential {
+  id           String   @id @default(cuid())
+  userId       String   @unique
+  passwordHash String
+  changedAt    DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt    DateTime @updatedAt @db.Timestamptz(6)
+
+  user AuthUser @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model AuthSession {
+  id                   String    @id @default(cuid())
+  environmentId        String
+  userId               String
+  activeOrganizationId String?
+  tokenHash            String    @unique
+  expiresAt            DateTime  @db.Timestamptz(6)
+  revokedAt            DateTime? @db.Timestamptz(6)
+  ipAddress            String?
+  userAgent            String?
+  createdAt            DateTime  @default(now()) @db.Timestamptz(6)
+  lastActiveAt         DateTime? @db.Timestamptz(6)
+
+  environment        Environment             @relation(fields: [environmentId], references: [id], onDelete: Cascade)
+  user               AuthUser                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  activeOrganization Organization?           @relation(fields: [activeOrganizationId], references: [id], onDelete: SetNull)
+  authorizationCodes AuthAuthorizationCode[]
+  refreshTokens      AuthRefreshToken[]
+
+  @@index([environmentId, userId])
+  @@index([userId, expiresAt])
+  @@index([activeOrganizationId])
+}
+
+model VerificationToken {
+  id            String              @id @default(cuid())
+  environmentId String
+  userId        String?
+  tokenHash     String              @unique
+  purpose       VerificationPurpose
+  context       Json?
+  expiresAt     DateTime            @db.Timestamptz(6)
+  consumedAt    DateTime?           @db.Timestamptz(6)
+  createdAt     DateTime            @default(now()) @db.Timestamptz(6)
+
+  environment Environment @relation(fields: [environmentId], references: [id], onDelete: Cascade)
+  user        AuthUser?   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([environmentId, purpose, expiresAt])
+  @@index([userId])
+}
+
+model AuthLoginEvent {
+  id                   String   @id @default(cuid())
+  environmentId        String
+  userId               String?
+  ipAddress            String?
+  userAgent            String?
+  outcome              String   @db.VarChar(20)
+  riskScore            Int      @default(0)
+  suspicious           Boolean  @default(false)
+  impossibleTravel     Boolean  @default(false)
+  trustedDevice        Boolean  @default(false)
+  createdAt            DateTime @default(now()) @db.Timestamptz(6)
+
+  environment Environment @relation(fields: [environmentId], references: [id], onDelete: Cascade)
+  user        AuthUser?  @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([environmentId, createdAt])
+  @@index([environmentId, userId, createdAt])
+  @@index([environmentId, suspicious, createdAt])
+}
+
+model AuthTrustedDevice {
+  id            String    @id @default(cuid())
+  environmentId String
+  userId        String
+  fingerprintHash String   @db.VarChar(64)
+  name          String    @default("Trusted device")
+  trustedAt     DateTime  @default(now()) @db.Timestamptz(6)
+  lastUsedAt    DateTime  @default(now()) @db.Timestamptz(6)
+  revokedAt     DateTime? @db.Timestamptz(6)
+
+  environment Environment @relation(fields: [environmentId], references: [id], onDelete: Cascade)
+  user        AuthUser   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([environmentId, userId, fingerprintHash])
+  @@index([environmentId, userId, revokedAt])
+}
+
+model AuthBlockedIp {
+  id            String    @id @default(cuid())
+  environmentId String
+  ipAddress     String    @db.VarChar(45)
+  reason        String
+  blockedUntil  DateTime? @db.Timestamptz(6)
+  createdAt     DateTime  @default(now()) @db.Timestamptz(6)
+
+  environment Environment @relation(fields: [environmentId], references: [id], onDelete: Cascade)
+
+  @@unique([environmentId, ipAddress])
+  @@index([environmentId, blockedUntil])
+}
+
+model AuthPasskey {
+  id            String    @id @default(cuid())
+  environmentId String
+  userId        String
+  credentialId  String
+  publicKey     String
+  counter       Int       @default(0)
+  transports    Json?
+  deviceType    String
+  backedUp      Boolean   @default(false)
+  name          String    @default("Passkey")
+  createdAt     DateTime  @default(now()) @db.Timestamptz(6)
+  lastUsedAt    DateTime? @db.Timestamptz(6)
+
+  user AuthUser @relation(fields: [userId, environmentId], references: [id, environmentId], onDelete: Cascade)
+
+  @@unique([environmentId, credentialId])
+  @@index([environmentId, userId])
+}
+
+model Organization {
+  id                         String                              @id @default(cuid())
+  environmentId              String
+  name                       String
+  slug                       String
+  domainAutoJoinEnabled      Boolean                             @default(false)
+  domainInvitationPolicy     OrganizationDomainInvitationPolicy  @default(ANY_EMAIL)
+  requireVerifiedEmail       Boolean                             @default(false)
+  requireMfa                 Boolean                             @default(false)
+  sessionMaxLifetimeSeconds  Int?
+  sessionIdleTimeoutSeconds  Int?
+  createdAt                  DateTime                            @default(now()) @db.Timestamptz(6)
+  updatedAt                  DateTime                            @updatedAt @db.Timestamptz(6)
+
+  environment    Environment                @relation(fields: [environmentId], references: [id], onDelete: Cascade)
+  members        OrganizationMember[]
+  invitations    OrganizationInvitation[]
+  customRoles    OrganizationCustomRole[]
+  activeSessions AuthSession[]
+  ssoConnection  OrganizationSsoConnection?
+  ssoDomains     OrganizationSsoDomain[]
+  scimTokens     OrganizationScimToken[]
+  scimUsers      OrganizationScimUser[]
+  scimGroups     OrganizationScimGroup[]
+
+  @@unique([environmentId, slug])
+  @@unique([id, environmentId])
+  @@index([environmentId])
+}
+
+model OrganizationMember {
+  id             String           @id @default(cuid())
+  organizationId String
+  userId         String
+  role           OrganizationRole @default(MEMBER)
+  customRoleId   String?
+  createdAt      DateTime         @default(now()) @db.Timestamptz(6)
+
+  organization Organization          @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  user         AuthUser              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  customRole   OrganizationCustomRole? @relation(fields: [customRoleId], references: [id], onDelete: SetNull)
+
+  @@unique([organizationId, userId])
+  @@index([userId])
+  @@index([customRoleId])
+}
+
+model OrganizationCustomRole {
+  id             String   @id @default(cuid())
+  organizationId String
+  name           String
+  key            String
+  permissions    Json
+  createdAt      DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt      DateTime @updatedAt @db.Timestamptz(6)
+
+  organization Organization           @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  members      OrganizationMember[]
+  invitations  OrganizationInvitation[]
+
+  @@unique([organizationId, key])
+  @@index([organizationId, name])
+}
+
+model SigningKey {
+  id                  String    @id @default(cuid())
+  environmentId       String
+  kid                 String
+  algorithm           String    @default("RS256")
+  publicKey           String
+  privateKeyEncrypted String
+  active              Boolean   @default(true)
+  createdAt           DateTime  @default(now()) @db.Timestamptz(6)
+  expiresAt           DateTime? @db.Timestamptz(6)
+  rotatedAt           DateTime? @db.Timestamptz(6)
+
+  environment Environment @relation(fields: [environmentId], references: [id], onDelete: Cascade)
+
+  @@unique([environmentId, kid])
+  @@index([environmentId, active])
+}
+
+model WebhookEndpoint {
+  id              String    @id @default(cuid())
+  environmentId   String
+  url             String
+  secretHash      String
+  secretEncrypted String?
+  secretVersion   Int       @default(1)
+  enabled         Boolean   @default(true)
+  lastTriggeredAt DateTime? @db.Timestamptz(6)
+  createdAt       DateTime  @default(now()) @db.Timestamptz(6)
+  updatedAt       DateTime  @updatedAt @db.Timestamptz(6)
+
+  environment Environment    @relation(fields: [environmentId], references: [id], onDelete: Cascade)
+  events      WebhookEvent[]
+
+  @@index([environmentId, enabled])
+}
+
+model WebhookEvent {
+  id                  String             @id @default(cuid())
+  endpointId          String
+  replayOfId          String?
+  eventType           String
+  payload             Json
+  status              WebhookEventStatus @default(PENDING)
+  attempts            Int                @default(0)
+  nextAttemptAt       DateTime?          @db.Timestamptz(6)
+  processingStartedAt DateTime?          @db.Timestamptz(6)
+  lastAttemptAt       DateTime?          @db.Timestamptz(6)
+  lastError           String?            @db.VarChar(1000)
+  responseStatus      Int?
+  deliveredAt         DateTime?          @db.Timestamptz(6)
+  createdAt           DateTime           @default(now()) @db.Timestamptz(6)
+
+  endpoint         WebhookEndpoint           @relation(fields: [endpointId], references: [id], onDelete: Cascade)
+  replayOf         WebhookEvent?             @relation("WebhookEventReplay", fields: [replayOfId], references: [id], onDelete: SetNull)
+  replays          WebhookEvent[]             @relation("WebhookEventReplay")
+  deliveryAttempts WebhookDeliveryAttempt[]
+
+  @@index([endpointId, status, nextAttemptAt])
+  @@index([status, nextAttemptAt, createdAt])
+  @@index([processingStartedAt])
+  @@index([replayOfId])
+}
+
+model WebhookDeliveryAttempt {
+  id              String    @id @default(cuid())
+  eventId         String
+  attemptNumber   Int
+  requestBody     String?   @db.Text
+  requestHeaders  Json?
+  responseBody    String?   @db.Text
+  responseHeaders Json?
+  responseStatus  Int?
+  durationMs      Int?
+  error           String?   @db.VarChar(1000)
+  startedAt       DateTime  @default(now()) @db.Timestamptz(6)
+  completedAt     DateTime? @db.Timestamptz(6)
+
+  event WebhookEvent @relation(fields: [eventId], references: [id], onDelete: Cascade)
+
+  @@index([eventId, startedAt])
+  @@index([startedAt])
+}
+
+model AuditLog {
+  id                  String   @id @default(cuid())
+  environmentId       String
+  actorUserId         String?
+  actorPlatformUserId String?
+  action              String
+  resourceType        String
+  resourceId          String?
+  ipAddress           String?
+  userAgent           String?
+  metadata            Json?
+  createdAt           DateTime @default(now()) @db.Timestamptz(6)
+
+  environment Environment @relation(fields: [environmentId], references: [id], onDelete: Cascade)
+  actor       AuthUser?   @relation("AuditActor", fields: [actorUserId], references: [id], onDelete: SetNull)
+
+  @@index([environmentId, createdAt])
+  @@index([environmentId, resourceType, resourceId, createdAt])
+  @@index([actorUserId])
+  @@index([actorPlatformUserId])
+  @@index([resourceType, resourceId])
+}
+
+model AdminImpersonation {
+  id                  String    @id @default(cuid())
+  environmentId       String
+  actorPlatformUserId String
+  targetUserId        String
+  sessionId           String?   @unique
+  reason              String
+  startedAt           DateTime  @default(now()) @db.Timestamptz(6)
+  expiresAt           DateTime  @db.Timestamptz(6)
+  endedAt             DateTime? @db.Timestamptz(6)
+
+  environment Environment @relation(fields: [environmentId], references: [id], onDelete: Cascade)
+
+  @@index([environmentId, targetUserId, startedAt])
+  @@index([actorPlatformUserId, endedAt, expiresAt])
+}
+
+model OAuthRedirectUri {
+  id            String   @id @default(cuid())
+  environmentId String
+  uri           String
+  createdAt     DateTime @default(now()) @db.Timestamptz(6)
+
+  environment Environment @relation(fields: [environmentId], references: [id], onDelete: Cascade)
+
+  @@unique([environmentId, uri])
+  @@index([environmentId])
+}
+
+model AuthAuthorizationCode {
+  id                  String    @id @default(cuid())
+  environmentId       String
+  userId              String
+  sessionId           String
+  codeHash            String    @unique
+  redirectUri         String
+  codeChallenge       String
+  codeChallengeMethod String    @default("S256")
+  scopes              String[]  @default([])
+  expiresAt           DateTime  @db.Timestamptz(6)
+  consumedAt          DateTime? @db.Timestamptz(6)
+  createdAt           DateTime  @default(now()) @db.Timestamptz(6)
+
+  environment Environment @relation(fields: [environmentId], references: [id], onDelete: Cascade)
+  user        AuthUser    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  session     AuthSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@index([environmentId, expiresAt])
+  @@index([sessionId])
+  @@index([userId])
+}
+
+model AuthRefreshToken {
+  id            String    @id @default(cuid())
+  environmentId String
+  sessionId     String
+  familyId      String
+  tokenHash     String    @unique
+  scopes        String[]  @default([])
+  expiresAt     DateTime  @db.Timestamptz(6)
+  consumedAt    DateTime? @db.Timestamptz(6)
+  revokedAt     DateTime? @db.Timestamptz(6)
+  createdAt     DateTime  @default(now()) @db.Timestamptz(6)
+
+  session AuthSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@index([environmentId, familyId])
+  @@index([sessionId, expiresAt])
+}
+
+model PlatformVerificationToken {
+  id         String    @id @default(cuid())
+  userId     String
+  tokenHash  String    @unique
+  expiresAt  DateTime  @db.Timestamptz(6)
+  consumedAt DateTime? @db.Timestamptz(6)
+  createdAt  DateTime  @default(now()) @db.Timestamptz(6)
+
+  user PlatformUser @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, expiresAt])
+}
+
+// Customer authenticator-app MFA configuration.
+model AuthMfaCredential {
+  id                     String    @id @default(cuid())
+  userId                 String    @unique
+  encryptedSecret        String?
+  pendingEncryptedSecret String?
+  pendingExpiresAt       DateTime? @db.Timestamptz(6)
+  enabledAt              DateTime? @db.Timestamptz(6)
+  lastUsedStep           Int?
+  createdAt              DateTime  @default(now()) @db.Timestamptz(6)
+  updatedAt              DateTime  @updatedAt @db.Timestamptz(6)
+
+  user AuthUser @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+// Recovery codes are stored as hashes, never plaintext.
+model AuthMfaRecoveryCode {
+  id        String    @id @default(cuid())
+  userId    String
+  codeHash  String
+  usedAt    DateTime? @db.Timestamptz(6)
+  createdAt DateTime  @default(now()) @db.Timestamptz(6)
+
+  user AuthUser @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, codeHash])
+  @@index([userId, usedAt])
+}
+
+// Password-verified, short-lived second-factor challenges.
+model AuthMfaChallenge {
+  id         String    @id @default(cuid())
+  userId     String
+  tokenHash  String    @unique
+  expiresAt  DateTime  @db.Timestamptz(6)
+  consumedAt DateTime? @db.Timestamptz(6)
+  attempts   Int       @default(0)
+  ipAddress  String?
+  userAgent  String?
+  context    Json?
+  createdAt  DateTime  @default(now()) @db.Timestamptz(6)
+
+  user AuthUser @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, expiresAt])
+}
+
+model OrganizationInvitation {
+  id              String                       @id @default(cuid())
+  environmentId   String
+  organizationId  String
+  email           String
+  normalizedEmail String
+  role            OrganizationRole             @default(MEMBER)
+  customRoleId    String?
+  tokenHash       String                       @unique
+  status          OrganizationInvitationStatus @default(PENDING)
+  expiresAt       DateTime                     @db.Timestamptz(6)
+  acceptedAt      DateTime?                    @db.Timestamptz(6)
+  canceledAt      DateTime?                    @db.Timestamptz(6)
+  invitedByUserId String
+  createdAt       DateTime                     @default(now()) @db.Timestamptz(6)
+
+  organization Organization           @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  invitedBy    AuthUser               @relation(fields: [invitedByUserId], references: [id], onDelete: Cascade)
+  customRole   OrganizationCustomRole? @relation(fields: [customRoleId], references: [id], onDelete: SetNull)
+
+  @@index([environmentId, organizationId, status, createdAt])
+  @@index([organizationId, normalizedEmail, status])
+  @@index([invitedByUserId])
+  @@index([expiresAt])
+  @@index([customRoleId])
+}
+
+model OrganizationSsoConnection {
+  id               String                  @id @default(cuid())
+  organizationId   String                  @unique
+  protocol         OrganizationSsoProtocol
+  enabled          Boolean                 @default(false)
+  enforceSso       Boolean                 @default(false)
+  jitProvisioning  Boolean                 @default(true)
+  oidcIssuer       String?
+  oidcClientId     String?
+  oidcClientSecret String?                 @db.Text
+  samlEntryPoint   String?
+  samlIssuer       String?
+  samlCertificate  String?                 @db.Text
+  createdAt        DateTime                @default(now()) @db.Timestamptz(6)
+  updatedAt        DateTime                @updatedAt @db.Timestamptz(6)
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([enabled, protocol])
+}
+
+model OrganizationSsoDomain {
+  id                    String    @id @default(cuid())
+  organizationId        String
+  environmentId         String
+  normalizedDomain      String
+  verificationTokenHash String
+  verifiedAt            DateTime? @db.Timestamptz(6)
+  createdAt             DateTime  @default(now()) @db.Timestamptz(6)
+
+  organization Organization @relation(fields: [organizationId, environmentId], references: [id, environmentId], onDelete: Cascade)
+
+  @@unique([environmentId, normalizedDomain])
+  @@index([organizationId, verifiedAt])
+}
+
+model OrganizationScimToken {
+  id              String    @id @default(cuid())
+  organizationId  String
+  environmentId   String
+  name            String
+  tokenHash       String    @unique
+  prefix          String
+  createdByUserId String
+  lastUsedAt      DateTime? @db.Timestamptz(6)
+  expiresAt       DateTime  @db.Timestamptz(6)
+  revokedAt       DateTime? @db.Timestamptz(6)
+  createdAt       DateTime  @default(now()) @db.Timestamptz(6)
+
+  organization Organization @relation(fields: [organizationId, environmentId], references: [id, environmentId], onDelete: Cascade)
+  createdBy    AuthUser     @relation(fields: [createdByUserId, environmentId], references: [id, environmentId], onDelete: Cascade)
+
+  @@index([organizationId, revokedAt, expiresAt])
+  @@index([createdByUserId])
+}
+
+model OrganizationScimUser {
+  id             String   @id @default(cuid())
+  organizationId String
+  userId         String
+  externalId     String
+  userName       String
+  active         Boolean  @default(true)
+  createdAt      DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt      DateTime @updatedAt @db.Timestamptz(6)
+
+  organization Organization                  @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  user         AuthUser                      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  groups       OrganizationScimGroupMember[]
+
+  @@unique([organizationId, userId])
+  @@unique([organizationId, externalId])
+  @@unique([organizationId, userName])
+  @@index([userId])
+}
+
+model OrganizationScimGroup {
+  id             String   @id @default(cuid())
+  organizationId String
+  externalId     String
+  displayName    String
+  createdAt      DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt      DateTime @updatedAt @db.Timestamptz(6)
+
+  organization Organization                  @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  members      OrganizationScimGroupMember[]
+
+  @@unique([organizationId, externalId])
+  @@index([organizationId, displayName])
+}
+
+model OrganizationScimGroupMember {
+  groupId    String
+  scimUserId String
+  createdAt  DateTime @default(now()) @db.Timestamptz(6)
+
+  group    OrganizationScimGroup @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  scimUser OrganizationScimUser  @relation(fields: [scimUserId], references: [id], onDelete: Cascade)
+
+  @@id([groupId, scimUserId])
+  @@index([scimUserId])
+}
+
+enum BillingInterval {
+  MONTHLY
+  YEARLY
+}
+
+enum BillingSubscriptionStatus {
+  CREATED
+  AUTHENTICATED
+  ACTIVE
+  PENDING
+  HALTED
+  CANCELLED
+  COMPLETED
+  EXPIRED
+}
+
+enum BillingPaymentStatus {
+  CREATED
+  AUTHORIZED
+  CAPTURED
+  REFUNDED
+  FAILED
+}
+
+enum BillingRefundStatus {
+  PENDING
+  PROCESSED
+  FAILED
+}
+
+enum BillingRefundRequestState {
+  RESERVED
+  SUBMITTING
+  UNKNOWN
+  ACCEPTED
+  FAILED
+}
+
+enum BillingInvoiceStatus {
+  DRAFT
+  ISSUED
+  PAID
+  PARTIALLY_PAID
+  CANCELLED
+  EXPIRED
+}
+
+model BillingPlan {
+  id                 String          @id @default(cuid())
+  code               String          @unique
+  name               String
+  description        String?
+  amountPaise        Int
+  currency           String          @default("INR")
+  interval           BillingInterval @default(MONTHLY)
+  intervalCount      Int             @default(1)
+  totalBillingCycles Int?
+  razorpayPlanId     String?         @unique
+  features           Json?
+  limits             Json?
+  isActive           Boolean         @default(true)
+  createdAt          DateTime        @default(now()) @db.Timestamptz(6)
+  updatedAt          DateTime        @updatedAt @db.Timestamptz(6)
+
+  subscriptions BillingSubscription[]
+
+  @@index([isActive])
+}
+
+model BillingProfile {
+  id                 String   @id @default(cuid())
+  workspaceId        String   @unique
+  razorpayCustomerId String?  @unique
+  billingEmail       String?
+  legalName          String?
+  gstin              String?
+  billingCountry     String   @default("IN")
+  billingAddress     Json?
+  createdAt          DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt          DateTime @updatedAt @db.Timestamptz(6)
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+}
+
+model BillingSubscription {
+  id                     String                    @id @default(cuid())
+  workspaceId            String
+  planId                 String
+  razorpaySubscriptionId String?                   @unique
+  razorpayCustomerId     String?
+  status                 BillingSubscriptionStatus @default(CREATED)
+  quantity               Int                       @default(1)
+  currentPeriodStart     DateTime?                 @db.Timestamptz(6)
+  currentPeriodEnd       DateTime?                 @db.Timestamptz(6)
+  nextChargeAt           DateTime?                 @db.Timestamptz(6)
+  cancelAtPeriodEnd      Boolean                   @default(false)
+  canceledAt             DateTime?                 @db.Timestamptz(6)
+  lastProviderEventAt    DateTime?                 @db.Timestamptz(6)
+  createdAt              DateTime                  @default(now()) @db.Timestamptz(6)
+  updatedAt              DateTime                  @updatedAt @db.Timestamptz(6)
+
+  workspace Workspace        @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  plan      BillingPlan      @relation(fields: [planId], references: [id], onDelete: Restrict)
+  payments  BillingPayment[]
+  invoices  BillingInvoice[]
+
+  @@index([workspaceId, status])
+  @@index([planId])
+  @@index([currentPeriodEnd])
+}
+
+model BillingPayment {
+  id                  String               @id @default(cuid())
+  workspaceId         String
+  subscriptionId      String?
+  razorpayPaymentId   String               @unique
+  razorpayOrderId     String?              @unique
+  amountPaise         Int
+  amountRefundedPaise Int                  @default(0)
+  currency            String               @default("INR")
+  status              BillingPaymentStatus @default(CREATED)
+  method              String?
+  capturedAt          DateTime?            @db.Timestamptz(6)
+  failureCode         String?
+  failureDescription  String?
+  createdAt           DateTime             @default(now()) @db.Timestamptz(6)
+  updatedAt           DateTime             @updatedAt @db.Timestamptz(6)
+
+  workspace    Workspace            @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  subscription BillingSubscription? @relation(fields: [subscriptionId], references: [id], onDelete: SetNull)
+  refunds      BillingRefund[]
+
+  @@index([workspaceId, createdAt])
+  @@index([subscriptionId])
+  @@index([status])
+}
+
+model BillingRefund {
+  id                     String                    @id @default(cuid())
+  workspaceId            String
+  paymentId              String
+  razorpayRefundId       String?                   @unique
+  clientIdempotencyKey   String?
+  providerIdempotencyKey String?                   @unique
+  requestFingerprint     String?
+  requestState           BillingRefundRequestState @default(ACCEPTED)
+  amountPaise            Int
+  currency               String                    @default("INR")
+  status                 BillingRefundStatus       @default(PENDING)
+  providerCreatedAt      DateTime?                 @db.Timestamptz(6)
+  processedAt            DateTime?                 @db.Timestamptz(6)
+  createdAt              DateTime                  @default(now()) @db.Timestamptz(6)
+  updatedAt              DateTime                  @updatedAt @db.Timestamptz(6)
+
+  workspace Workspace      @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  payment   BillingPayment @relation(fields: [paymentId], references: [id], onDelete: Cascade)
+
+  @@unique([workspaceId, clientIdempotencyKey])
+  @@index([workspaceId, createdAt])
+  @@index([paymentId, createdAt])
+  @@index([status, createdAt])
+}
+
+model BillingInvoice {
+  id                String               @id @default(cuid())
+  workspaceId       String
+  subscriptionId    String?
+  razorpayInvoiceId String?              @unique
+  invoiceNumber     String               @unique
+  amountPaise       Int
+  amountPaidPaise   Int                  @default(0)
+  currency          String               @default("INR")
+  status            BillingInvoiceStatus @default(DRAFT)
+  issuedAt          DateTime?            @db.Timestamptz(6)
+  dueAt             DateTime?            @db.Timestamptz(6)
+  paidAt            DateTime?            @db.Timestamptz(6)
+  shortUrl          String?
+  pdfUrl            String?
+  createdAt         DateTime             @default(now()) @db.Timestamptz(6)
+  updatedAt         DateTime             @updatedAt @db.Timestamptz(6)
+
+  workspace    Workspace            @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  subscription BillingSubscription? @relation(fields: [subscriptionId], references: [id], onDelete: SetNull)
+
+  @@index([workspaceId, createdAt])
+  @@index([subscriptionId])
+  @@index([status])
+}
+
+model BillingUsage {
+  id          String   @id @default(cuid())
+  workspaceId String
+  metric      String
+  periodStart DateTime @db.Timestamptz(6)
+  periodEnd   DateTime @db.Timestamptz(6)
+  quantity    Int      @default(0)
+  createdAt   DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt   DateTime @updatedAt @db.Timestamptz(6)
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@unique([workspaceId, metric, periodStart])
+  @@index([workspaceId, periodEnd])
+}
+
+model BillingWebhookEvent {
+  id                 String    @id @default(cuid())
+  razorpayEventId    String    @unique
+  eventType          String
+  payload            Json
+  receivedAt         DateTime  @default(now()) @db.Timestamptz(6)
+  processedAt        DateTime? @db.Timestamptz(6)
+  processingAttempts Int       @default(0)
+  lastAttemptAt      DateTime? @db.Timestamptz(6)
+  nextAttemptAt      DateTime? @db.Timestamptz(6)
+  deadLetteredAt     DateTime? @db.Timestamptz(6)
+  lastError          String?
+
+  @@index([processedAt, receivedAt])
+  @@index([processedAt, deadLetteredAt, nextAttemptAt, receivedAt])
+  @@index([eventType])
+}

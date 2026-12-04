@@ -1,0 +1,39 @@
+{
+  "name": "@knock/node",
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Node.js backend SDK for Knock access tokens and user APIs",
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "esbuild src/index.ts --bundle --format=esm --platform=node --external:@knock/sessions --outfile=dist/index.js && tsc -p tsconfig.build.json",
+    "check-types": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@knock/sessions": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "26.4.1",
+    "esbuild": "^0.28.2",
+    "jose": "^6.2.17",
+    "typescript": "7.0.2",
+    "vitest": "^5.1.0"
+  },
+  "engines": {
+    "node": ">=20.19"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}

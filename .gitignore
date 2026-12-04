@@ -36,3 +36,35 @@ yarn-error.log*
 # Misc
 .DS_Store
 *.pem
+# Local backups and temporary files
+*.bak
+*.backup
+*.old
+*.orig
+*.tmp
+*.audit-*
+*.before-*
+*.scope-backup
+*.corrupted-backup
+*.generated-backup
+*.type-fix-backup
+*.encoding-repair.bak
+# Generated files and local reports
+*.tsbuildinfo
+/authforge-page-inventory.csv
+/authforge-page-inventory.txt
+/prisma-error.txt
+# Local AI editor/agent state
+.agents/
+.claude/
+.windsurf/
+
+# Backup copies
+*-backup
+
+# Local Prisma experimentation and generated skill metadata
+/apps/package.json
+/apps/prisma/
+/apps/prisma7.config.ts
+/apps/skills-lock.json
+/packages/database/skills-lock.json

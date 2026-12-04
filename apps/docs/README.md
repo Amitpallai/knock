@@ -1,36 +1,37 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/create-next-app).
+# Knock documentation
 
-## Getting Started
+This Next.js app contains the Knock integration and operations guides.
 
-First, run the development server:
+## Run locally
+
+From the repository root:
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+pnpm --filter docs dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+The documentation app runs on port 3001. Its routes are:
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+- `/` — documentation index
+- `/quick-start` — React and Next.js integration quick start
+- `/reference` — SDK and API areas
+- `/api-reference` — generated public HTTP endpoint and method index
+- `/production` — environment configuration and production-readiness checklist
+- `/sdks` — React, Next.js, Node.js, Python, and Go integration guidance
+- `/oauth` — Authorization Code with PKCE integration guide
+- `/enterprise` — OIDC, SAML, and SCIM operations
+- `/webhooks` — signatures, retries, and dead-letter handling
+- `/migrations` — migration planning from Clerk or Auth0
+- `/troubleshooting` — common integration and operations errors
+- `/playground` — interactive, read-only public JWKS request
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load Inter, a custom Google Font.
+Validate changes with:
 
-## Learn More
+```bash
+pnpm --filter docs check-types
+pnpm --filter docs build
+```
 
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+The guides describe the SDKs and APIs currently present in this repository.
+External assurance work such as penetration testing, status-page operation,
+and SOC 2 certification is not implied by these guides.

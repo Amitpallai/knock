@@ -1,159 +1,149 @@
-# Turborepo starter
+# Knock
 
-This Turborepo starter is maintained by the Turborepo core team.
+Knock is an authentication and identity platform for applications. This
+repository is a pnpm/Turborepo monorepo containing the hosted dashboard and API,
+authentication services, SDKs, and documentation.
 
-## Using this example
+## What is in this repository?
 
-Run the following command:
+### Applications
 
-```sh
-npx create-turbo@latest
+- `apps/web` — Next.js dashboard, hosted authentication pages, and versioned
+  platform API.
+- `apps/docs` — integration, API, and production documentation.
+- `apps/playground` — a sample Next.js application demonstrating the SDKs.
+
+### Packages
+
+- `packages/auth-core` — shared authentication primitives and validation.
+- `packages/auth-server` — server-side authentication, identity, organization,
+  and webhook services.
+- `packages/database` — Prisma schema, migrations, and database client.
+- `packages/sessions` — access-token and session verification.
+- `packages/node` — Node.js backend SDK.
+- `packages/nextjs` — Next.js server SDK and OAuth helpers.
+- `packages/react` — React SDK and authentication components.
+- `packages/cli` — CLI for SDK setup and environment checks.
+- `packages/ui` — shared UI components.
+- `packages/eslint-config` and `packages/typescript-config` — shared
+  development configuration.
+
+The `tests` directory contains end-to-end, integration, and security tests.
+
+## Requirements
+
+- Node.js 24 or newer (the repository root declares `>=24`).
+- pnpm 11.25.0 (the version pinned in the root `package.json`).
+- PostgreSQL and Redis for running the complete dashboard and authentication
+  services locally.
+
+## Getting started
+
+Install dependencies from the repository root:
+
+```bash
+pnpm install
 ```
 
-## What's inside?
+### Run the documentation
 
-This Turborepo includes the following packages/apps:
+The docs site does not require the dashboard environment:
 
-### Apps and Packages
-
-- `docs`: a [Next.js](https://nextjs.org/) app
-- `web`: another [Next.js](https://nextjs.org/) app
-- `@repo/ui`: a stub React component library shared by both `web` and `docs` applications
-- `@repo/eslint-config`: `eslint` configurations (includes `@next/eslint-plugin-next` and `eslint-config-prettier`)
-- `@repo/typescript-config`: `tsconfig.json`s used throughout the monorepo
-
-Each package/app is 100% [TypeScript](https://www.typescriptlang.org/).
-
-### Utilities
-
-This Turborepo has some additional tools already setup for you:
-
-- [TypeScript](https://www.typescriptlang.org/) for static type checking
-- [ESLint](https://eslint.org/) for code linting
-- [Prettier](https://prettier.io) for code formatting
-
-### Build
-
-To build all apps and packages, run the following command:
-
-With [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation) installed (recommended):
-
-```sh
-cd my-turborepo
-turbo build
+```bash
+pnpm --filter docs dev
 ```
 
-Without global `turbo`, use your package manager:
+Open [http://localhost:3001](http://localhost:3001).
 
-```sh
-cd my-turborepo
-npx turbo build
-pnpm exec turbo build
-pnpm exec turbo build
+### Run the dashboard
+
+1. Copy `apps/web/.env.example` to `apps/web/.env.local`.
+2. Set the required database, Redis, and authentication values for your local
+   environment. Optional integrations (email, OAuth providers, billing,
+   storage, and monitoring) can be configured as needed. Do not commit
+   `.env.local` or real credentials.
+3. Validate and generate the database client, then apply migrations:
+
+   ```bash
+   pnpm --filter database db:validate
+   pnpm --filter database db:generate
+   pnpm --filter database db:migrate
+   ```
+
+4. Start the dashboard:
+
+   ```bash
+   pnpm --filter web dev
+   ```
+
+The dashboard runs at [http://localhost:3000](http://localhost:3000). On a
+fresh deployment, use `/sign-up` to create the initial platform owner,
+workspace, and application. This one-time owner registration closes after
+platform initialization and does not require email verification. Add
+subsequent platform users through workspace invitations. Existing deployments
+can continue using the `@knock/auth-server` bootstrap script.
+
+### Run the SDK playground
+
+Copy `apps/playground/.env.example` to `apps/playground/.env.local`, configure
+the Knock base URL and development environment ID, and start the app:
+
+```bash
+pnpm --filter playground dev
 ```
 
-You can build a specific package by using a [filter](https://turborepo.dev/docs/crafting-your-repository/running-tasks#using-filters):
+The playground runs at [http://localhost:4000](http://localhost:4000).
 
-With [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation) installed:
+## Common commands
 
-```sh
-turbo build --filter=docs
+Run all configured apps in development, or build, lint, and type-check the
+workspace from the repository root:
+
+```bash
+pnpm dev
+pnpm build
+pnpm lint
+pnpm check-types
 ```
 
-Without global `turbo`:
+Run tests for the published SDK packages:
 
-```sh
-npx turbo build --filter=docs
-pnpm exec turbo build --filter=docs
-pnpm exec turbo build --filter=docs
+```bash
+pnpm test:sdk
 ```
 
-### Develop
+Run focused tests:
 
-To develop all apps and packages, run the following command:
-
-With [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation) installed (recommended):
-
-```sh
-cd my-turborepo
-turbo dev
+```bash
+pnpm --filter @knock/auth-server test
+pnpm --filter web test
 ```
 
-Without global `turbo`, use your package manager:
+Other useful commands:
 
-```sh
-cd my-turborepo
-npx turbo dev
-pnpm exec turbo dev
-pnpm exec turbo dev
+```bash
+pnpm --filter database db:studio
+pnpm --filter @knock/auth-server webhooks:worker
+pnpm --filter @knock/auth-server billing:webhooks:worker
 ```
 
-You can develop a specific package by using a [filter](https://turborepo.dev/docs/crafting-your-repository/running-tasks#using-filters):
+The webhook workers require database and Redis configuration. See
+[the auth-server operations notes](packages/auth-server/README.md) for worker,
+passkey, SSO, SCIM, and retention setup.
 
-With [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation) installed:
+## Documentation
 
-```sh
-turbo dev --filter=web
-```
+The docs site includes guides for the quick start, SDKs, OAuth, enterprise
+SSO/SCIM, webhooks, migrations, troubleshooting, and production operations.
+See the [docs app README](apps/docs/README.md) for its route list and local
+validation commands.
 
-Without global `turbo`:
+The dashboard environment template is
+[apps/web/.env.example](apps/web/.env.example). Keep deployment credentials
+and encryption keys in a secret manager, use HTTPS and exact OAuth redirect
+URIs, and configure database backups and monitored background workers. Review
+the [production guide](apps/docs/app/production/page.tsx) before deployment.
 
-```sh
-npx turbo dev --filter=web
-pnpm exec turbo dev --filter=web
-pnpm exec turbo dev --filter=web
-```
-
-### Remote Caching
-
-> [!TIP]
-> Vercel Remote Cache is free for all plans. Get started today at [vercel.com](https://vercel.com/signup?utm_source=remote-cache-sdk&utm_campaign=free_remote_cache).
-
-Turborepo can use a technique known as [Remote Caching](https://turborepo.dev/docs/core-concepts/remote-caching) to share cache artifacts across machines, enabling you to share build caches with your team and CI/CD pipelines.
-
-By default, Turborepo will cache locally. To enable Remote Caching you will need an account with Vercel. If you don't have an account you can [create one](https://vercel.com/signup?utm_source=turborepo-examples), then enter the following commands:
-
-With [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation) installed (recommended):
-
-```sh
-cd my-turborepo
-turbo login
-```
-
-Without global `turbo`, use your package manager:
-
-```sh
-cd my-turborepo
-npx turbo login
-pnpm exec turbo login
-pnpm exec turbo login
-```
-
-This will authenticate the Turborepo CLI with your [Vercel account](https://vercel.com/docs/concepts/personal-accounts/overview).
-
-Next, you can link your Turborepo to your Remote Cache by running the following command from the root of your Turborepo:
-
-With [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation) installed:
-
-```sh
-turbo link
-```
-
-Without global `turbo`:
-
-```sh
-npx turbo link
-pnpm exec turbo link
-pnpm exec turbo link
-```
-
-## Useful Links
-
-Learn more about the power of Turborepo:
-
-- [Tasks](https://turborepo.dev/docs/crafting-your-repository/running-tasks)
-- [Caching](https://turborepo.dev/docs/crafting-your-repository/caching)
-- [Remote Caching](https://turborepo.dev/docs/core-concepts/remote-caching)
-- [Filtering](https://turborepo.dev/docs/crafting-your-repository/running-tasks#using-filters)
-- [Configuration Options](https://turborepo.dev/docs/reference/configuration)
-- [CLI Usage](https://turborepo.dev/docs/reference/command-line-reference)
+Independent penetration testing, hosted status-page operations, and SOC 2
+audits/certification require external work and are not provided by this
+repository.
