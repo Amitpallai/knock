@@ -1,6 +1,6 @@
 {
   "name": "@knock/node",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "type": "module",
   "description": "Node.js backend SDK for Knock access tokens and user APIs",
   "files": [
