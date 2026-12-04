@@ -1,8 +1,28 @@
 {
+  "$schema": "https://turborepo.dev/schema.json",
   "extends": ["//"],
   "tasks": {
     "build": {
-      "env": ["CI", "SENTRY_ORG", "SENTRY_PROJECT", "SENTRY_AUTH_TOKEN"]
+      "env": [
+        "DATABASE_URL",
+        "DIRECT_URL",
+        "REDIS_URL",
+        "AUTH_SECRET",
+        "ENCRYPTION_KEY",
+        "PASSKEY_*",
+        "JWT_*",
+        "RESEND_API_KEY",
+        "EMAIL_FROM",
+        "GOOGLE_*",
+        "GITHUB_*",
+        "RAZORPAY_*",
+        "R2_*",
+        "SENTRY_*",
+        "KNOCK_*",
+        "Knock_*",
+        "CRON_SECRET",
+        "CI"
+      ]
     }
   }
 }
